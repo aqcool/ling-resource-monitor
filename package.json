@@ -1,6 +1,6 @@
 {
   "name": "openchamber-resource-monitor",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "查看系统、ling、OpenCode、终端任务和开发服务器的 CPU 与内存占用。",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "contributes": {
       "panel": {
         "id": "resource-monitor",
-        "name": "资源监视器",
+        "name": "资源监控",
         "icon": "pulse",
         "entry": "panel/index.html",
         "mobile": true
@@ -24,7 +24,7 @@
           "path": "/status",
           "interval": 5000
         },
-        "title": "资源",
+        "title": "资源监控",
         "height": 76
       },
       "service": {

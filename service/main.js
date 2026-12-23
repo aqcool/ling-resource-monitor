@@ -1008,7 +1008,7 @@ var en = {
   "bad-answer": "The monitoring service returned an unexpected response."
 };
 var simplified = {
-  title: "资源监视器",
+  title: "资源监控",
   machine: "本机",
   reading: "正在读取…",
   starting: "正在启动",
@@ -1057,14 +1057,14 @@ var simplified = {
   systemOnly: "无法读取进程列表，仅显示系统总用量。",
   "processes-unavailable": "无法读取进程列表。ling 的用量显示的是上次成功读取的数据。",
   "ports-unavailable": "无法读取监听端口，暂时无法识别开发服务器。",
-  "needs-approval": "请在“设置 → 扩展”中允许运行资源监视器的本地服务。",
-  disabled: "资源监视器已暂停，可在“设置 → 扩展”中重新启用。",
+  "needs-approval": "请在“设置 → 扩展”中允许运行资源监控的本地服务。",
+  disabled: "资源监控已暂停，可在“设置 → 扩展”中重新启用。",
   "service-failed": "监控服务已停止，下次刷新时会自动重启。",
   unreachable: "无法连接到监控服务。",
   "bad-answer": "监控服务返回的数据格式异常。"
 };
 var traditional = {
-  title: "資源監視器",
+  title: "資源監控",
   machine: "本機",
   reading: "正在讀取…",
   starting: "正在啟動",
@@ -1113,8 +1113,8 @@ var traditional = {
   systemOnly: "無法讀取處理程序清單，僅顯示系統總用量。",
   "processes-unavailable": "無法讀取處理程序清單。ling 的用量顯示的是上次成功讀取的資料。",
   "ports-unavailable": "無法讀取監聽中的連接埠，暫時無法偵測開發伺服器。",
-  "needs-approval": "請在「設定 → 擴充功能」中允許執行資源監視器的本機服務。",
-  disabled: "資源監視器已暫停，可在「設定 → 擴充功能」中重新啟用。",
+  "needs-approval": "請在「設定 → 擴充功能」中允許執行資源監控的本機服務。",
+  disabled: "資源監控已暫停，可在「設定 → 擴充功能」中重新啟用。",
   "service-failed": "監控服務已停止，下次更新時會自動重新啟動。",
   unreachable: "無法連線至監控服務。",
   "bad-answer": "監控服務傳回的資料格式異常。"

@@ -28,7 +28,7 @@ describe('processLabel', () => {
   test('translates process roles and counts while keeping commands and ports intact', () => {
     try {
       setLocale('zh-CN');
-      expect(processLabel(row('Resource Monitor', ''), 'self')).toEqual({ title: '资源监视器', detail: '当前扩展' });
+      expect(processLabel(row('Resource Monitor', ''), 'self')).toEqual({ title: '资源监控', detail: '当前扩展' });
       expect(processLabel(row('ling Helper', '--type=utility --utility-sub-type=network.mojom.NetworkService'), 'other').title).toBe('网络服务');
       expect(jobDetail({ name: 'bun', title: 'bun', command: '/bin/bun run dev', ports: [5173], count: 3 })).toBe(':5173 · 3 个进程 · run dev');
       expect(formatUptime(90000)).toBe('1 天 1 小时');
