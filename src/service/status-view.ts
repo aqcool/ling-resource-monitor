@@ -2,7 +2,7 @@
 // no frame (`contributes.statusSection.source`). Hosts that predate it load
 // status/index.html instead. The types mirror `GuestStatusView` in
 // @openchamber/sdk; the SDK version this package builds against predates it.
-import { formatBytes, formatPercent, setLocale } from '../shared/format.ts';
+import { formatBytes, formatPercent, setLocale, t } from '../shared/format.ts';
 import type { Snapshot } from '../shared/snapshot.ts';
 
 type Tone = 'default' | 'muted' | 'accent' | 'success' | 'warning' | 'error' | 'info';
@@ -31,13 +31,13 @@ export const statusView = (snapshot: Snapshot, locale: string): StatusView => {
   // Without the process list the OpenChamber line would show a stale number as live.
   const processesMissing = snapshot.warnings.includes('processes-unavailable');
   if (processesMissing) {
-    rows.push({ kind: 'note', id: 'processes', text: 'Could not read the process list; showing system totals only.', tone: 'warning' });
+    rows.push({ kind: 'note', id: 'processes', text: t.systemOnly, tone: 'warning' });
   } else {
     const history = snapshot.history.app.memory;
     rows.push({
       kind: 'line',
       id: 'app',
-      label: 'OpenChamber',
+      label: 'ling',
       content: {
         kind: 'chart',
         values: history,
@@ -47,7 +47,7 @@ export const statusView = (snapshot: Snapshot, locale: string): StatusView => {
         step: snapshot.intervalMs / 1000,
       },
       value: `${formatBytes(app.memory)} · ${formatPercent(app.cpu)}`,
-      tooltip: 'Memory and CPU of OpenChamber, OpenCode, and everything they started. CPU is a percentage of total machine capacity: all logical cores together are 100%, on the same scale as the CPU line.',
+      tooltip: t.appTip,
     });
   }
   rows.push({
@@ -60,7 +60,7 @@ export const statusView = (snapshot: Snapshot, locale: string): StatusView => {
   rows.push({
     kind: 'line',
     id: 'memory',
-    label: 'Memory',
+    label: t.memory,
     content: { kind: 'bar', value: clampShare((system.memoryUsed / Math.max(1, system.memoryTotal)) * 100), tone: 'success' },
     value: `${formatBytes(system.memoryUsed)} / ${formatBytes(system.memoryTotal)}`,
   });
@@ -69,7 +69,7 @@ export const statusView = (snapshot: Snapshot, locale: string): StatusView => {
     rows.push({
       kind: 'line',
       id: 'servers',
-      label: 'Dev servers',
+      label: t.servers,
       content: {
         kind: 'chips',
         chips: listening.slice(0, PORTS_SHOWN).map((port) => ({ id: `port-${port}`, label: `:${port}`, url: `http://localhost:${port}` })),

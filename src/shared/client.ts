@@ -2,20 +2,13 @@
 // rail tab, a folded section) asks nothing, so the service idles and stops.
 import { HostRequestError, type HostClient } from '@openchamber/sdk';
 
+import { t } from './format.ts';
 import { el } from './dom.ts';
 import type { Snapshot } from './snapshot.ts';
 
 export const POLL_MS = 5_000;
 
-export type PollFailure = 'needs-approval' | 'paused' | 'service-failed' | 'unreachable' | 'bad-answer';
-
-export const FAILURE_TEXT: Record<PollFailure, string> = {
-  'needs-approval': 'Allow the local service for Resource Monitor in Settings → Extensions.',
-  paused: 'Resource Monitor is paused in Settings → Extensions.',
-  'service-failed': 'The monitoring service stopped. It restarts on the next refresh.',
-  unreachable: 'Could not reach the monitoring service.',
-  'bad-answer': 'The monitoring service answered with something unexpected.',
-};
+export type PollFailure = 'needs-approval' | 'disabled' | 'service-failed' | 'unreachable' | 'bad-answer';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -33,7 +26,7 @@ const isSnapshot = (value: unknown): value is Snapshot => isRecord(value)
 const failureOf = (error: unknown): PollFailure => {
   if (!(error instanceof HostRequestError)) return 'unreachable';
   if (error.code === 'NO_SERVICE' || error.code === 'NOT_GRANTED') return 'needs-approval';
-  if (error.code === 'DISABLED') return 'paused';
+  if (error.code === 'DISABLED') return 'disabled';
   if (error.code === 'SERVICE_FAILED') return 'service-failed';
   return 'unreachable';
 };
@@ -54,7 +47,7 @@ export const requestStop = async (host: HostClient, target: StopRequest): Promis
 export const portButton = (host: HostClient, port: number): HTMLButtonElement => {
   const button = el('button', 'port', `:${port}`);
   button.type = 'button';
-  button.title = `Open http://localhost:${port}`;
+  button.title = t.openPort(port);
   button.addEventListener('click', (event) => {
     event.stopPropagation();
     void host.openUrl(`http://localhost:${port}`).catch(() => undefined);

@@ -2,11 +2,12 @@ import { connectHost } from '@openchamber/sdk';
 import { applyHostReady } from '@openchamber/sdk/ui';
 
 import { mountChart } from '../shared/chart.ts';
-import { FAILURE_TEXT, POLL_MS, portButton, requestStop, startPolling, type PollFailure, type StopRequest } from '../shared/client.ts';
+import { POLL_MS, portButton, requestStop, startPolling, type PollFailure, type StopRequest } from '../shared/client.ts';
 import {
   COLORS,
-  GROUP_LABELS,
-  SERVER_ORIGIN,
+  groupLabel,
+  locale,
+  t,
   formatBytes,
   formatPercent,
   formatUptime,
@@ -21,6 +22,7 @@ import { BASE_STYLE, PANEL_STYLE } from '../shared/style.ts';
 import { HISTORY_POINTS, type DevServer, type GroupId, type Job, type ProcessGroup, type ProcessRow, type Snapshot } from '../shared/snapshot.ts';
 
 const host = connectHost();
+setLocale(navigator.language);
 const root = document.querySelector<HTMLElement>('#root');
 if (!root) throw new Error('Missing #root');
 const style = document.createElement('style');
@@ -48,24 +50,25 @@ const touchClicks = (target: HTMLElement): (() => boolean) => {
 const banner = el('div', 'banner');
 banner.hidden = true;
 
-const hostName = el('div', 'host-name', 'This machine');
-const hostMeta = el('div', 'host-meta', 'Reading…');
-const live = el('div', 'live stale', 'Starting');
+const hostName = el('div', 'host-name');
+const hostMeta = el('div', 'host-meta', t.reading);
+const live = el('div', 'live stale');
 const head = el('div', 'head');
 head.append(el('div', 'titles', '', [hostName, hostMeta]), live);
 
 const statCard = (label: string, color: string, format: (value: number) => string) => {
   const value = el('span', 'big num', '–');
   const side = el('span', 'sub num');
-  const top = el('div', 'card-top', '', [el('span', 'label', label), el('span', 'grow'), side]);
+  const heading = el('span', 'label', label);
+  const top = el('div', 'card-top', '', [heading, el('span', 'grow'), side]);
   const chart = mountChart({ color, height: 56, capacity: HISTORY_POINTS, format, intervalSeconds: INTERVAL_SECONDS });
   const sub = el('div', 'sub num');
   const card = el('div', 'card', '', [top, value, chart.element, sub]);
-  return { card, value, side, sub, chart };
+  return { card, heading, value, side, sub, chart };
 };
 
 const cpu = statCard('CPU', COLORS.cpu, formatPercent);
-const memory = statCard('Memory', COLORS.memory, formatBytes);
+const memory = statCard('', COLORS.memory, formatBytes);
 const grid = el('div', 'grid', '', [cpu.card, memory.card]);
 
 const appValue = el('span', 'big num', '–');
@@ -73,47 +76,49 @@ const appCpuValue = el('span', 'sub num');
 const appChart = mountChart({ color: COLORS.app, height: 44, capacity: HISTORY_POINTS, format: formatBytes, intervalSeconds: INTERVAL_SECONDS });
 const appStack = el('div', 'stack');
 const appLegend = el('div', 'legend');
+const appDetail = el('div', 'sub');
 const appCard = el('div', 'card', '', [
-  el('div', 'card-top', '', [el('span', 'label', 'OpenChamber'), el('span', 'grow'), appCpuValue]),
+  el('div', 'card-top', '', [el('span', 'label brand', 'ling'), el('span', 'grow'), appCpuValue]),
   appValue,
-  el('div', 'sub', 'The app, OpenCode, and everything they started'),
+  appDetail,
   appChart.element,
   appStack,
   appLegend,
 ]);
 
 // Every row is name · action · CPU · memory, so Stop sits centred beside the numbers.
-const columns = (): HTMLElement => {
-  const cpuHead = el('span', 'cell', 'CPU');
-  cpuHead.title = 'CPU as a percentage of total machine capacity, on the same scale as the CPU card.';
-  return el('div', 'cols', '', [el('span'), el('span'), cpuHead, el('span', 'cell', 'Memory')]);
-};
+const cpuHead = el('span', 'cell', 'CPU');
+const memoryHead = el('span', 'cell');
+const columns = el('div', 'cols', '', [el('span'), el('span'), cpuHead, memoryHead]);
 const actionCell = (button?: HTMLElement): HTMLElement => el('span', 'action', '', button ? [button] : []);
 
 const serversCount = el('span', 'count');
 const serversList = el('div', 'list');
-const serversEmpty = el('div', 'empty', 'No dev servers right now. Servers started by an agent, a project action, or the terminal show up here with their ports.');
+const serversEmpty = el('div', 'empty');
+const serversLabel = el('span', 'label');
+const processesLabel = el('span', 'label');
+const outsideLabel = el('span', 'label');
 const serversSection = el('section', 'section', '', [
-  el('div', 'section-head', '', [el('span', 'label', 'Dev servers'), serversCount]),
+  el('div', 'section-head', '', [serversLabel, serversCount]),
   serversList,
   serversEmpty,
 ]);
 
 const groupsBox = el('div', 'list');
 const processesSection = el('section', 'section', '', [
-  el('div', 'section-head', '', [el('span', 'label', 'Processes')]),
-  columns(),
+  el('div', 'section-head', '', [processesLabel]),
+  columns,
   groupsBox,
 ]);
 
 const outsideBox = el('div', 'list');
 const outsideSection = el('section', 'section', '', [
-  el('div', 'section-head', '', [el('span', 'label', 'OpenCode outside OpenChamber')]),
+  el('div', 'section-head', '', [outsideLabel]),
   outsideBox,
 ]);
 outsideSection.hidden = true;
 
-const footnote = el('div', 'footnote', 'CPU everywhere is a percentage of total machine capacity: all logical cores together are 100%. Memory is resident memory: pages a process shares with others count in each of them.');
+const footnote = el('div', 'footnote');
 
 root.append(banner, head, grid, appCard, serversSection, processesSection, outsideSection, footnote);
 
@@ -148,7 +153,7 @@ const stopButton = (label: string, question: string, target: StopRequest): HTMLB
       button.classList.add('armed');
       // Tapped on a phone, the row beside it already names the job, and the
       // full question would squeeze that name into a sliver.
-      button.textContent = touch ? `${label}?` : question;
+      button.textContent = touch ? t.confirmShort(label) : question;
       button.setAttribute('aria-label', question);
       clearTimeout(timer);
       timer = setTimeout(disarm, 4_000);
@@ -156,7 +161,7 @@ const stopButton = (label: string, question: string, target: StopRequest): HTMLB
     }
     clearTimeout(timer);
     button.disabled = true;
-    button.textContent = 'Stopping…';
+    button.textContent = t.stopping;
     void requestStop(host, target).then((ok) => {
       if (!ok) showStopError();
       // The row outlives the answer when its process is still there.
@@ -229,7 +234,7 @@ const processRow = (process: ProcessRow, role: Role, className = 'row'): Keyed<P
   cells.set(process.cpu, process.memory);
   const text = textBlock(title, detail);
   const element = el('div', className, '', [text.element, actionCell(), cells.cpu, cells.memory]);
-  revealOnTap(element, `${process.name} · pid ${process.pid}${process.command ? `\n${process.command}` : ''}`);
+  revealOnTap(element, `${process.name} · PID ${process.pid}${process.command ? `\n${process.command}` : ''}`);
   return { element, update: (next) => cells.set(next.cpu, next.memory) };
 };
 
@@ -245,7 +250,7 @@ const memberRow = (member: ProcessRow): Keyed<ProcessRow> => processRow(member, 
 
 const jobRow = (job: Job, stoppable: boolean): Keyed<Job> => {
   const foldable = isFoldable(job);
-  const stop = stoppable ? stopButton('Stop', `Stop ${job.title}?`, { kind: 'job', pid: job.pid, name: job.name }) : undefined;
+  const stop = stoppable ? stopButton(t.stop, t.confirm(job.title), { kind: 'job', pid: job.pid, name: job.name }) : undefined;
   const cells = numberCells('per-core');
   const text = textBlock(job.title, jobDetail(job));
   const line = el('div', foldable ? 'row job foldable' : 'row job', '', [text.element, actionCell(stop), cells.cpu, cells.memory]);
@@ -273,7 +278,7 @@ const jobRow = (job: Job, stoppable: boolean): Keyed<Job> => {
     reconcile(members, next.members, memberKey, memberRow, memberRows);
     const quiet = next.count - next.members.length;
     more.hidden = quiet <= 0;
-    setText(more, quiet === 1 ? '1 more process, idle' : `${quiet} more processes, idle`);
+    setText(more, t.idle(quiet));
     if (members.parentElement !== wrapper) wrapper.append(members);
   };
 
@@ -343,14 +348,14 @@ const itemRow = (item: GroupItem): Keyed<GroupItem> => {
 };
 
 const hasStopAll = (group: ProcessGroup): boolean => group.id === 'terminals' && group.jobs.length > 0;
-const groupKey = (group: ProcessGroup): string => `${group.id}\u0000${hasStopAll(group)}`;
+const groupKey = (group: ProcessGroup): string => `${locale}:${group.id}\u0000${hasStopAll(group)}`;
 
 const groupBlock = (group: ProcessGroup): Keyed<ProcessGroup> => {
   const dot = el('span', 'dot');
   dot.style.background = COLORS[group.id];
-  const stopAll = hasStopAll(group) ? stopButton('Stop all', 'Stop everything running in the terminal?', { kind: 'terminals' }) : undefined;
+  const stopAll = hasStopAll(group) ? stopButton(t.stopAll, t.confirmAll, { kind: 'terminals' }) : undefined;
   const count = el('span', 'count');
-  const name = el('span', 'gname', '', [dot, el('b', '', GROUP_LABELS[group.id]), count]);
+  const name = el('span', 'gname', '', [dot, el('b', '', groupLabel(group.id)), count]);
   const cells = numberCells('share');
   const header = el('div', 'group-head foldable', '', [name, actionCell(stopAll), cells.cpu, cells.memory]);
   header.tabIndex = 0;
@@ -389,21 +394,21 @@ const groupBlock = (group: ProcessGroup): Keyed<ProcessGroup> => {
 };
 
 const serverKey = (server: DevServer): string => [
-  server.pid, server.name, server.group, server.ports.join(','), server.command,
+  locale, server.pid, server.name, server.group, server.ports.join(','), server.command,
   server.job?.pid ?? '', server.job?.name ?? '', server.job?.title ?? '',
 ].join('\u0000');
 
 const serverRow = (server: DevServer): Keyed<DevServer> => {
   const ports = server.ports.map((port) => portButton(host, port));
-  const title = el('div', 'title-line', '', [...ports, el('span', 'pname strong', server.name), el('span', 'origin', SERVER_ORIGIN[server.group])]);
-  const stop = server.job ? stopButton('Stop', `Stop ${server.job.title}?`, { kind: 'job', pid: server.job.pid, name: server.job.name }) : undefined;
+  const title = el('div', 'title-line', '', [...ports, el('span', 'pname strong', server.name), el('span', 'origin', server.group === 'opencode' ? t.agent : groupLabel(server.group))]);
+  const stop = server.job ? stopButton(t.stop, t.confirm(server.job.title), { kind: 'job', pid: server.job.pid, name: server.job.name }) : undefined;
   const who = el('div', 'who', '', [title]);
   const detail = server.job?.title ?? '';
   if (detail) who.append(el('span', 'pdetail', detail));
   const cells = numberCells('per-core');
   cells.set(server.cpu, server.memory);
   const row = el('div', 'row server', '', [who, actionCell(stop), cells.cpu, cells.memory]);
-  revealOnTap(row, `pid ${server.pid}${server.command ? `\n${server.command}` : ''}`);
+  revealOnTap(row, `PID ${server.pid}${server.command ? `\n${server.command}` : ''}`);
   return { element: row, update: (next) => cells.set(next.cpu, next.memory) };
 };
 
@@ -412,7 +417,7 @@ interface StackPart { id: GroupId; value: number; total: number }
 const stackPart = (part: StackPart): Keyed<StackPart> => {
   const span = el('span');
   span.style.background = COLORS[part.id];
-  span.title = GROUP_LABELS[part.id];
+  span.title = groupLabel(part.id);
   const update = (next: StackPart): void => {
     span.style.width = `${Math.min(100, (next.value / Math.max(1, next.total)) * 100)}%`;
   };
@@ -427,32 +432,26 @@ const legendRow = (group: ProcessGroup): Keyed<ProcessGroup> => {
   const cpuValue = el('span', 'value num muted');
   const memoryValue = el('span', 'value num');
   const update = (next: ProcessGroup): void => {
-    setText(count, ` · ${next.count} ${next.count === 1 ? 'process' : 'processes'}`);
+    setText(count, ` · ${t.count(next.count)}`);
     setText(cpuValue, formatPercent(next.cpu));
     setText(memoryValue, formatBytes(next.memory));
   };
   update(group);
-  return { element: el('div', 'legend-row', '', [swatch, el('span', 'name', GROUP_LABELS[group.id], [count]), cpuValue, memoryValue]), update };
+  return { element: el('div', 'legend-row', '', [swatch, el('span', 'name', groupLabel(group.id), [count]), cpuValue, memoryValue]), update };
 };
-
-const WARNING_TEXT = {
-  'processes-unavailable': 'The process list could not be read just now. OpenChamber\'s numbers are from the last reading that worked.',
-  'ports-unavailable': 'Listening ports could not be read, so dev servers are not detected.',
-} as const;
 
 let failure: PollFailure | null = null;
 let stopError = false;
 let stopErrorTimer: ReturnType<typeof setTimeout> | undefined;
-let problems: string[] = [];
 let lastSnapshot: Snapshot | null = null;
 
 /** One banner, most urgent first: the service is unreachable, a Stop failed, a reading is partial. */
 const updateBanner = (): void => {
   const text = failure !== null
-    ? FAILURE_TEXT[failure]
+    ? t[failure]
     : stopError
-      ? 'Could not stop it. It may have ended already, or it is not something this panel stops.'
-      : problems.join(' ');
+      ? t.stopError
+      : lastSnapshot?.warnings.map((warning) => t[warning]).join(' ') ?? '';
   banner.hidden = text === '';
   banner.classList.toggle('error', failure !== null || stopError);
   setText(banner, text);
@@ -481,27 +480,27 @@ function render(snapshot: Snapshot): void {
   logicalCores = system.cores;
 
   setText(hostName, system.hostname);
-  setText(hostMeta, [platformName(system.platform), system.arch, system.cpuModel, `up ${formatUptime(system.uptimeSeconds)}`].filter(Boolean).join(' · '));
-  setText(live, `Live · every ${INTERVAL_SECONDS} s`);
-  live.classList.remove('stale');
+  setText(hostMeta, [platformName(system.platform), system.arch, system.cpuModel, t.uptime(formatUptime(system.uptimeSeconds))].filter(Boolean).join(' · '));
+  setText(live, failure ? t.paused : t.live(INTERVAL_SECONDS));
+  live.classList.toggle('stale', failure !== null);
 
   setText(cpu.value, formatPercent(system.cpu));
-  setText(cpu.side, `${system.cores} cores`);
-  setText(cpu.sub, system.load ? `Load ${system.load.map((value) => value.toFixed(2)).join(' · ')}` : 'All cores together');
+  setText(cpu.side, t.cores(system.cores));
+  setText(cpu.sub, system.load ? t.load(system.load.map((value) => value.toFixed(2)).join(' · ')) : t.allCores);
   cpu.chart.update(snapshot.history.system.cpu, 100);
 
   setText(memory.value, formatBytes(system.memoryUsed));
   setText(memory.side, formatPercent((system.memoryUsed / Math.max(1, system.memoryTotal)) * 100));
-  setText(memory.sub, `of ${formatBytes(system.memoryTotal)} · ${formatBytes(Math.max(0, system.memoryTotal - system.memoryUsed))} free`);
+  setText(memory.sub, t.capacity(formatBytes(system.memoryTotal), formatBytes(Math.max(0, system.memoryTotal - system.memoryUsed))));
   memory.chart.update(snapshot.history.system.memory, system.memoryTotal);
 
   setText(appValue, formatBytes(app.memory));
   setText(appCpuValue, `${formatPercent(app.cpu)} CPU`);
-  appCpuValue.title = `Share of all ${system.cores} cores, the same scale as the CPU card`;
+  appCpuValue.title = t.appCpu(system.cores);
   appChart.update(snapshot.history.app.memory, Math.max(app.memory, ...snapshot.history.app.memory) * 1.15);
   const parts = app.groups.filter((group) => group.memory > 0).map((group): StackPart => ({ id: group.id, value: group.memory, total: app.memory }));
-  reconcile(appStack, parts, (part) => part.id, stackPart, stackParts);
-  reconcile(appLegend, app.groups, (group) => group.id, legendRow, legendRows);
+  reconcile(appStack, parts, (part) => `${locale}:${part.id}`, stackPart, stackParts);
+  reconcile(appLegend, app.groups, (group) => `${locale}:${group.id}`, legendRow, legendRows);
 
   setText(serversCount, snapshot.servers.length > 0 ? String(snapshot.servers.length) : '');
   reconcile(serversList, snapshot.servers, serverKey, serverRow, serverRows);
@@ -516,14 +515,13 @@ function render(snapshot: Snapshot): void {
   outsideSection.hidden = snapshot.outside.length === 0;
   reconcile(outsideBox, snapshot.outside, (row) => processKey(row, 'other'), (row) => processRow(row, 'other'), outsideRows);
 
-  problems = snapshot.warnings.map((warning) => WARNING_TEXT[warning]);
   updateBanner();
 }
 
 const showFailure = (next: PollFailure): void => {
   failure = next;
   updateBanner();
-  live.textContent = 'Paused';
+  live.textContent = t.paused;
   live.classList.add('stale');
 };
 
@@ -542,7 +540,27 @@ let started = false;
 host.onReady((context) => {
   applyHostReady(context, document.documentElement);
   root.style.setProperty('--safe-bottom', `${bottomInset(context)}px`);
-  setLocale(context.locale);
+  if (!started || locale !== context.locale) {
+    setLocale(context.locale);
+    document.documentElement.lang = locale;
+    document.title = t.title;
+    setText(memory.heading, t.memory);
+    setText(appDetail, t.appDetail);
+    cpuHead.title = t.cpuTip;
+    setText(memoryHead, t.memory);
+    setText(serversEmpty, t.empty);
+    setText(serversLabel, t.servers);
+    setText(processesLabel, t.processes);
+    setText(outsideLabel, t.outside);
+    setText(footnote, t.footnote);
+    if (lastSnapshot) render(lastSnapshot);
+    else {
+      setText(hostName, t.machine);
+      setText(hostMeta, t.reading);
+      setText(live, failure ? t.paused : t.starting);
+      updateBanner();
+    }
+  }
   if (context.features?.deviceStorage === true && !deviceStorage) {
     deviceStorage = true;
     void loadCollapsed();

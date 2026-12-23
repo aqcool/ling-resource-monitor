@@ -1,7 +1,7 @@
 {
   "name": "openchamber-resource-monitor",
-  "version": "1.6.0",
-  "description": "CPU and memory of your machine, of OpenChamber and OpenCode with everything they started, and of the dev servers running under them",
+  "version": "1.6.1",
+  "description": "查看系统、ling、OpenCode、终端任务和开发服务器的 CPU 与内存占用。",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -13,7 +13,7 @@
     "contributes": {
       "panel": {
         "id": "resource-monitor",
-        "name": "Resource Monitor",
+        "name": "资源监视器",
         "icon": "pulse",
         "entry": "panel/index.html",
         "mobile": true
@@ -24,7 +24,7 @@
           "path": "/status",
           "interval": 5000
         },
-        "title": "Resources",
+        "title": "资源",
         "height": 76
       },
       "service": {

@@ -35,6 +35,18 @@ describe('statusView', () => {
     ] } });
   });
 
+  test('uses the requested language for labels, tips and partial readings', () => {
+    const data = snapshot({ servers: [server([5173])] });
+    const zh = statusView(data, 'zh-CN');
+    expect(zh.rows[0]).toMatchObject({ tooltip: expect.stringContaining('内存') });
+    expect(zh.rows[2]).toMatchObject({ label: '内存' });
+    expect(zh.rows[3]).toMatchObject({ label: '开发服务器' });
+    expect(statusView(data, 'zh-TW').rows[2]).toMatchObject({ label: '記憶體' });
+    expect(statusView(snapshot({ warnings: ['processes-unavailable'] }), 'zh-TW').rows[0])
+      .toMatchObject({ text: '無法讀取處理程序清單，僅顯示系統總用量。' });
+    expect(statusView(data, 'en_US').rows[2]).toMatchObject({ label: 'Memory' });
+  });
+
   test('OpenChamber CPU is shown as the share the snapshot carries, never above 100%', () => {
     const full = statusView(snapshot({ app: { rootPid: 1, rootName: 'OpenChamber', cpu: 100, memory: 1024 ** 3, groups: [] } }), 'en');
     expect(full.rows[0]).toMatchObject({ value: '1.0 GB · 100%' });

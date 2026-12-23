@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { ProcessRow } from './snapshot.ts';
-import { commandArguments, formatBytes, formatPercent, jobDetail, processCpuPercent, processLabel, setLocale } from './format.ts';
+import { commandArguments, formatBytes, formatPercent, formatUptime, jobDetail, processCpuPercent, processLabel, setLocale } from './format.ts';
 
 describe('commandArguments', () => {
   test('drops the executable path the row already names', () => {
@@ -24,6 +24,21 @@ describe('commandArguments', () => {
 describe('processLabel', () => {
   const row = (name: string, command: string, ports: number[] = []): ProcessRow => ({ pid: 1, ppid: 0, name, label: name, command, cpu: null, memory: 0, ports });
   const helpers = '/Applications/OpenChamber.app/Contents/Frameworks';
+
+  test('translates process roles and counts while keeping commands and ports intact', () => {
+    try {
+      setLocale('zh-CN');
+      expect(processLabel(row('Resource Monitor', ''), 'self')).toEqual({ title: '资源监视器', detail: '当前扩展' });
+      expect(processLabel(row('ling Helper', '--type=utility --utility-sub-type=network.mojom.NetworkService'), 'other').title).toBe('网络服务');
+      expect(jobDetail({ name: 'bun', title: 'bun', command: '/bin/bun run dev', ports: [5173], count: 3 })).toBe(':5173 · 3 个进程 · run dev');
+      expect(formatUptime(90000)).toBe('1 天 1 小时');
+      setLocale('zh-Hant');
+      expect(processLabel(row('ling', ''), 'root').title).toBe('主處理程序');
+      expect(formatUptime(3660)).toBe('1 小時 1 分鐘');
+    } finally {
+      setLocale('en');
+    }
+  });
 
   test('names Electron helpers by their role', () => {
     expect(processLabel(row('OpenChamber Helper (Renderer)', `${helpers}/OpenChamber Helper (Renderer).app/Contents/MacOS/OpenChamber Helper (Renderer) --type=renderer --lang=en`), 'other'))

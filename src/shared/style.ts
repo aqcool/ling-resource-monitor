@@ -42,6 +42,7 @@ export const PANEL_STYLE = `
     border-radius: var(--oc-radius); background: color-mix(in srgb, var(--oc-fg) 4%, transparent); }
   .card-top { display: flex; align-items: baseline; gap: 8px; }
   .label { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--oc-muted); text-transform: uppercase; }
+  .label.brand { text-transform: none; }
   .big { font-size: 22px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; }
   .card-top .grow { flex: 1; }
   .sub { color: var(--oc-muted); font-size: 11px; }

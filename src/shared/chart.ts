@@ -1,5 +1,7 @@
 // A small live area chart in SVG. The newest point sits at the right edge;
 // a fresh history fills in from the right as samples arrive.
+import { t } from './format.ts';
+
 const SVG = 'http://www.w3.org/2000/svg';
 const WIDTH = 300;
 
@@ -78,7 +80,7 @@ export const mountChart = (options: ChartOptions): ChartHandle => {
     cursor.style.transform = `translateX(${x}px)`;
     dot.style.transform = `translate(${x}px, ${y}px)`;
     const ago = (values.length - 1 - hoverIndex) * options.intervalSeconds;
-    tip.textContent = `${options.format(value)} · ${ago === 0 ? 'now' : `${ago} s ago`}`;
+    tip.textContent = `${options.format(value)} · ${t.ago(ago)}`;
     // Past the midpoint the label flips left; it may cross the chart's edge.
     const flip = x > box.width / 2;
     tip.style.left = flip ? '' : `${x + 8}px`;

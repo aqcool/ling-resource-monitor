@@ -1,7 +1,10 @@
 // Number formatting shared by the panel and the Work Status section.
 import type { GroupId, ProcessRow } from './snapshot.ts';
+import { messagesFor } from './messages.ts';
 
-let locale = 'en';
+export let locale = 'en';
+export let t = messagesFor(locale);
+
 /** A tag Intl does not know (`en_US`) falls back to English instead of throwing on every number. */
 export const setLocale = (next: string): void => {
   try {
@@ -9,6 +12,7 @@ export const setLocale = (next: string): void => {
   } catch {
     locale = 'en';
   }
+  t = messagesFor(locale);
 };
 
 const number = (value: number, digits: number): string => new Intl.NumberFormat(locale, {
@@ -43,9 +47,9 @@ export const formatUptime = (seconds: number): string => {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);
   const minutes = Math.floor((seconds % 3_600) / 60);
-  if (days > 0) return `${days} d ${hours} h`;
-  if (hours > 0) return `${hours} h ${minutes} min`;
-  return `${minutes} min`;
+  if (days > 0) return `${days} ${t.day} ${hours} ${t.hour}`;
+  if (hours > 0) return `${hours} ${t.hour} ${minutes} ${t.minute}`;
+  return `${minutes} ${t.minute}`;
 };
 
 /**
@@ -68,19 +72,12 @@ export const commandArguments = (name: string, command: string): string => {
   return command;
 };
 
-const HELPER_TYPES: Record<string, string> = {
-  renderer: 'Renderer',
-  'gpu-process': 'GPU',
-  utility: 'Utility',
-  zygote: 'Zygote',
-};
-
-const UTILITY_SERVICES: [RegExp, string][] = [
-  [/network/i, 'Network service'],
-  [/storage/i, 'Storage service'],
-  [/audio/i, 'Audio service'],
-  [/video_?capture/i, 'Video capture'],
-];
+const UTILITY_SERVICES = [
+  [/network/i, 'network'],
+  [/storage/i, 'storage'],
+  [/audio/i, 'audio'],
+  [/video_?capture/i, 'video'],
+] as const;
 
 const join = (...parts: string[]): string => parts.filter(Boolean).join(' · ');
 
@@ -91,13 +88,14 @@ const join = (...parts: string[]): string => parts.filter(Boolean).join(' · ');
  */
 export const processLabel = (row: ProcessRow, role: 'root' | 'self' | 'other'): { title: string; detail: string } => {
   const ports = row.ports.map((port) => `:${port}`).join(' ');
-  if (role === 'root') return { title: 'Main process', detail: join(ports, commandArguments(row.name, row.command)) };
-  if (role === 'self') return { title: 'Resource Monitor', detail: 'this extension' };
+  if (role === 'root') return { title: t.main, detail: join(ports, commandArguments(row.name, row.command)) };
+  if (role === 'self') return { title: t.title, detail: t.self };
   const type = /--type=([\w-]+)/.exec(row.command)?.[1];
   if (type && /\bHelper\b/.test(row.name)) {
     const subType = type === 'utility' ? /--utility-sub-type=([\w.]+)/.exec(row.command)?.[1] ?? '' : '';
     const service = UTILITY_SERVICES.find(([pattern]) => pattern.test(subType))?.[1];
-    return { title: service ?? HELPER_TYPES[type] ?? type, detail: join(ports, commandArguments(row.name, row.command)) };
+    const key = service ?? (type === 'renderer' || type === 'utility' || type === 'zygote' ? type : undefined);
+    return { title: key ? t[key] : type === 'gpu-process' ? 'GPU' : type, detail: join(ports, commandArguments(row.name, row.command)) };
   }
   const title = row.label || row.name;
   // npm and friends rename their process to the command line; repeating it underneath says nothing.
@@ -109,7 +107,7 @@ export const processLabel = (row: ProcessRow, role: 'root' | 'self' | 'other'): 
 export const jobDetail = (job: { name: string; title: string; command: string; ports: readonly number[]; count: number }): string => {
   const args = commandArguments(job.name, job.command);
   const repeatsTitle = args === job.title || args === job.name || job.command === job.title;
-  return join(job.ports.map((port) => `:${port}`).join(' '), job.count > 1 ? `${job.count} processes` : '', repeatsTitle ? '' : args);
+  return join(job.ports.map((port) => `:${port}`).join(' '), job.count > 1 ? t.count(job.count) : '', repeatsTitle ? '' : args);
 };
 
 export const platformName = (platform: string): string => {
@@ -119,17 +117,9 @@ export const platformName = (platform: string): string => {
   return platform;
 };
 
-export const GROUP_LABELS: Record<GroupId, string> = {
-  app: 'OpenChamber',
-  opencode: 'OpenCode',
-  terminals: 'Terminal',
-};
-
-/** Who started a dev server, in the words the user knows. */
-export const SERVER_ORIGIN: Record<GroupId, string> = {
-  app: 'OpenChamber',
-  opencode: 'Agent',
-  terminals: 'Terminal',
+export const groupLabel = (id: GroupId): string => {
+  if (id === 'app') return 'ling';
+  return id === 'opencode' ? 'OpenCode' : t.terminal;
 };
 
 // The machine's series use status colours, which differ in every theme.
